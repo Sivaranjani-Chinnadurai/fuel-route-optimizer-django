@@ -124,13 +124,4 @@ python manage.py runserver
 
 ---
 
-## Postman & Loom Demo Guide
 
-1. Import `postman_collection.json` into Postman.
-2. Run **1. Health Check** to show the loaded US fuel stations in SQLite.
-3. Run **2. Plan Optimal Route (New York, NY -> Los Angeles, CA)**:
-   - Highlight `meta.external_api_calls.total` (`1` call on first run, `0` cached).
-   - Click the **Visualize** tab in Postman to display the interactive Leaflet map directly inside Postman.
-   - Click `route.map_url` in the JSON response to open the standalone interactive map in your browser.
-4. Run **4. Plan Route via GET (Empty Starting Tank)** or **5. Short Route Within 500mi Range** and **8. Validation Error (Outside USA)** to demonstrate edge cases.
-5. Briefly walk through `routing/management/commands/load_fuel_stations.py`, `routing/services/station_index.py`, `routing/services/osrm.py`, and `routing/services/optimizer.py`.
