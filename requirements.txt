@@ -1,0 +1,6 @@
+Django>=6.1,<6.2
+djangorestframework>=3.15
+requests>=2.32
+pgeocode>=0.4.1
+pandas>=2.2
+python-dotenv>=1.0

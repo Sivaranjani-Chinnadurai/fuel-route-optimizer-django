@@ -1,0 +1,215 @@
+{
+  "info": {
+    "name": "Fuel Route Optimizer API (Django 6)",
+    "description": "Postman collection for demonstrating optimal US fuel route planning with interactive Leaflet map visualization.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/health/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "health", ""]
+        }
+      }
+    },
+    {
+      "name": "2. Plan Optimal Route (New York, NY -> Los Angeles, CA)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const data = pm.response.json();",
+              "const template = `",
+              "<link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'/>",
+              "<style>",
+              "  body { margin: 0; font-family: sans-serif; }",
+              "  #bar { padding: 10px 14px; background: #0f172a; color: #f8fafc; font-size: 13px; display: flex; gap: 18px; flex-wrap: wrap; }",
+              "  #map { height: 480px; width: 100%; }",
+              "</style>",
+              "<div id='bar'>",
+              "  <div><strong>Distance:</strong> {{route.distance_miles}} mi</div>",
+              "  <div><strong>Duration:</strong> {{route.duration_human}}</div>",
+              "  <div><strong>Stops:</strong> {{fuel_summary.stops_count}}</div>",
+              "  <div><strong>Consumed:</strong> {{fuel_summary.total_gallons_consumed}} gal</div>",
+              "  <div><strong>Stops Spend:</strong> ${{fuel_summary.total_fuel_cost_at_stops_usd}}</div>",
+              "  <div><strong>Full Trip Cost:</strong> ${{fuel_summary.total_trip_fuel_cost_usd}}</div>",
+              "  <div><strong>External API Calls:</strong> {{meta.external_api_calls.total}}</div>",
+              "</div>",
+              "<div id='map'></div>",
+              "<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>",
+              "<script>",
+              "  pm.getData(function (err, res) {",
+              "    const map = L.map('map');",
+              "    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(map);",
+              "    const routeFeat = res.map.features.find(f => f.properties.feature_type === 'route');",
+              "    if (routeFeat) {",
+              "      const pts = routeFeat.geometry.coordinates.map(([lon, lat]) => [lat, lon]);",
+              "      const line = L.polyline(pts, { color: '#2563eb', weight: 4 }).addTo(map);",
+              "      map.fitBounds(line.getBounds(), { padding: [30, 30] });",
+              "    }",
+              "    L.circleMarker([res.start.latitude, res.start.longitude], { radius: 8, color: '#16a34a', fillOpacity: 0.9 }).addTo(map).bindPopup('Start: ' + res.start.display_name);",
+              "    L.circleMarker([res.finish.latitude, res.finish.longitude], { radius: 8, color: '#dc2626', fillOpacity: 0.9 }).addTo(map).bindPopup('Finish: ' + res.finish.display_name);",
+              "    res.fuel_stops.forEach(s => {",
+              "      L.circleMarker([s.latitude, s.longitude], { radius: 7, color: '#d97706', fillColor: '#f59e0b', fillOpacity: 0.95 })",
+              "        .addTo(map)",
+              "        .bindPopup('<b>Stop #' + s.stop_number + ': ' + s.name + '</b><br>' + s.city + ', ' + s.state + '<br>$' + s.retail_price_per_gallon.toFixed(3) + '/gal | ' + s.gallons_purchased.toFixed(1) + ' gal | $' + s.fuel_cost_usd.toFixed(2));",
+              "    });",
+              "  });",
+              "</script>",
+              "`;",
+              "pm.visualizer.set(template, data);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\",\n  \"finish\": \"Los Angeles, CA\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        }
+      }
+    },
+    {
+      "name": "3. Plan Optimal Route (Chicago, IL -> Miami, FL)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Chicago, IL\",\n  \"finish\": \"Miami, FL\",\n  \"corridor_miles\": 15.0\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        }
+      }
+    },
+    {
+      "name": "4. Plan Route via GET (Empty Starting Tank)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/route/?start=Dallas,%20TX&finish=Seattle,%20WA&initial_fuel_gallons=0",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""],
+          "query": [
+            { "key": "start", "value": "Dallas, TX" },
+            { "key": "finish", "value": "Seattle, WA" },
+            { "key": "initial_fuel_gallons", "value": "0" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Short Route Within 500mi Range (Austin -> Dallas)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"Austin, TX\",\n  \"finish\": \"Dallas, TX\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        }
+      }
+    },
+    {
+      "name": "6. Interactive Leaflet Map HTML",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/route/map/?start=New%20York,%20NY&finish=Los%20Angeles,%20CA",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", "map", ""],
+          "query": [
+            { "key": "start", "value": "New York, NY" },
+            { "key": "finish", "value": "Los Angeles, CA" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. List Cheapest TX Fuel Stations",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/stations/?state=TX&max_price=2.90&limit=20",
+          "host": ["{{base_url}}"],
+          "path": ["api", "stations", ""],
+          "query": [
+            { "key": "state", "value": "TX" },
+            { "key": "max_price", "value": "2.90" },
+            { "key": "limit", "value": "20" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. Validation Error (Outside USA)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"start\": \"New York, NY\",\n  \"finish\": \"Toronto, Canada\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/route/",
+          "host": ["{{base_url}}"],
+          "path": ["api", "route", ""]
+        }
+      }
+    }
+  ]
+}
